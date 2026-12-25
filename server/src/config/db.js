@@ -1,4 +1,19 @@
-import mongoose from 'mongoose';
-import { env } from './env.js';
+import mongoose from "mongoose";
+import dns from "node:dns";
 
-export const connectDB = () => mongoose.connect(env.MONGO_URI);
+// Forces Node.js to use Google DNS for SRV lookup
+dns.setServers(["8.8.8.8", "8.8.4.4"]);
+
+export const connectDB = async () => {
+  try {
+    const connectionInstance = await mongoose.connect(process.env.MONGODB_URI);
+    console.log(` ✅ MongoDB connected !! DB HOST: ${connectionInstance.connection.host}`);
+  } catch (error) {
+    console.log("MongoDB connection Failed:", error);
+    process.exit(1);
+  }
+};
+
+export const disconnectDB = async () => {
+  await mongoose.disconnect();
+};

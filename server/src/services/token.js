@@ -5,3 +5,5 @@ export const signToken = (user) =>
   jwt.sign({ sub: String(user._id), role: user.role }, env.JWT_SECRET, {
     expiresIn: "7d",
   });
+
+export const verifyToken = (token) => jwt.verify(token, env.JWT_SECRET);

@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { User } from "../models/User.js";
 import { validate } from "../middlewares/validate.js";
-import { signToken } from "../services/token.service.js";
+import { signToken } from "../services/token.js";
 
 const router = Router();
 const count = z.number().int().min(0).max(500);

@@ -1,8 +1,8 @@
 import express from "express";
 import helmet from "helmet";
 import { env } from "./config/env.js";
-import authRoutes from "./routes/auth.routes.js";
-import evalRoutes from "./routes/eval.routes.js";
+import authRoutes from "./routes/auth.js";
+import evalRoutes from "./routes/eval.js";
 import { notFound, errorHandler } from "./middlewares/error.js";
 
 export const app = express();

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { User } from "../models/User.js";
 import { validate } from "../middlewares/validate.js";
 import { auth } from "../middlewares/auth.js";
-import { signToken } from "../services/token.service.js";
+import { signToken } from "../services/token.js";
 import { AppError } from "../utils/AppError.js";
 
 const router = Router();
