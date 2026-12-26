@@ -1,18 +1,39 @@
+import { randomUUID } from "node:crypto";
 import express from "express";
 import helmet from "helmet";
+import { pinoHttp } from "pino-http";
 import { env } from "./config/env.js";
-import authRoutes from "./routes/auth.js";
-import evalRoutes from "./routes/eval.js";
+import { logger } from "./utils/logger.js";
+import { limiter } from "./middlewares/rateLimit.js";
 import { notFound, errorHandler } from "./middlewares/error.js";
+import healthRoutes from "./routes/health.route.js";
+import authRoutes from "./routes/auth.route.js";
+import evalRoutes from "./routes/eval.route.js";
+import orderRoutes from "./routes/order.route.js";
+import paymentRoutes from "./routes/payment.route.js";
 
 export const app = express();
+app.set("trust proxy", 1);
 
+app.use(
+  pinoHttp({
+    logger,
+    genReqId: (req, res) => {
+      const id = randomUUID();
+      res.setHeader("X-Request-Id", id);
+      return id;
+    },
+  }),
+);
 app.use(helmet());
-// NOTE: payment webhook route isse UPAR lagega (raw body chahiye)
+
+// before express.json(), webhook want raw body
+app.use("/api/payments", paymentRoutes);
 app.use(express.json({ limit: "100kb" }));
 
-app.get("/health", (req, res) => res.json({ ok: true }));
-app.use("/api/auth", authRoutes);
+app.use(healthRoutes);
+app.use("/api/auth", limiter("auth", 30), authRoutes);
+app.use("/api/orders", orderRoutes);
 if (env.ENABLE_EVAL === "true") app.use("/api/eval", evalRoutes);
 
 app.use(notFound);

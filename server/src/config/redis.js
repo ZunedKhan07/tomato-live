@@ -1,6 +1,6 @@
 import Redis from "ioredis";
 import { env } from "./env.js";
+import { logger } from "../utils/logger.js";
 
-// BullMQ worker ko maxRetriesPerRequest: null chahiye
 export const redis = new Redis(env.REDIS_URL, { maxRetriesPerRequest: null });
-redis.on("error", (err) => console.error("Redis error:", err.message));
+redis.on("error", (err) => logger.error({ err }, "redis error"));

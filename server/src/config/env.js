@@ -6,8 +6,9 @@ const schema = z.object({
   MONGODB_URI: z.string().min(1),
   REDIS_URL: z.string().min(1),
   JWT_SECRET: z.string().min(32),
+  PAYMENT_WEBHOOK_SECRET: z.string().min(10),
+  LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
   ENABLE_EVAL: z.enum(['true', 'false']).default('false'),
 });
 
-// Koi value galat ho to app start hote hi band ho jaye
 export const env = schema.parse(process.env);
