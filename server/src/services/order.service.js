@@ -3,6 +3,8 @@ import mongoose from "mongoose";
 import { Order } from "../models/Order.js";
 import { User } from "../models/User.js";
 import { AppError } from "../utils/AppError.js";
+import { cancelOffers } from "./dispatch.service.js";
+import { enqueueDispatch } from "../queues/dispatch.queue.js";
 
 const TRANSITIONS = {
   PLACED: ["ACCEPTED", "CANCELLED"],
@@ -30,8 +32,9 @@ const assertAccess = (order, user) => {
   if (
     user.role !== "admin" &&
     String(order[OWNER_FIELD[user.role]]) !== user.id
-  )
+  ) {
     throw new AppError(403, "FORBIDDEN", "Not your order");
+  }
 };
 
 export async function getOrder(id, user) {
@@ -47,12 +50,13 @@ export async function createOrder(customerId, key, data) {
     .digest("hex");
 
   const replay = (order) => {
-    if (order.requestHash !== requestHash)
+    if (order.requestHash !== requestHash) {
       throw new AppError(
         422,
         "IDEMPOTENCY_MISMATCH",
         "Key already used with a different body",
       );
+    }
     return { order, created: false };
   };
 
@@ -63,13 +67,11 @@ export async function createOrder(customerId, key, data) {
     _id: data.restaurant_id,
     role: "restaurant",
   });
-  
   if (!restaurant) throw new AppError(404, "NOT_FOUND", "Restaurant not found");
 
   const pickup =
     data.pickup ??
     (restaurant.location?.lat != null ? restaurant.location : null);
-
   if (!pickup)
     throw new AppError(400, "VALIDATION_ERROR", "pickup is required");
 
@@ -91,9 +93,9 @@ export async function createOrder(customerId, key, data) {
     });
     return { order, created: true };
   } catch (err) {
-
-    if (err.code === 11000)
+    if (err.code === 11000) {
       return replay(await Order.findOne({ customerId, idempotencyKey: key }));
+    }
     throw err;
   }
 }
@@ -101,35 +103,34 @@ export async function createOrder(customerId, key, data) {
 export async function changeStatus(orderId, to, user) {
   const order = await getOrder(orderId, user);
 
-  if (!ROLE_TARGETS[user.role].includes(to))
+  if (!ROLE_TARGETS[user.role].includes(to)) {
     throw new AppError(403, "FORBIDDEN", `${user.role} cannot set ${to}`);
-
-  if (!TRANSITIONS[order.status].includes(to))
+  }
+  if (!TRANSITIONS[order.status].includes(to)) {
     throw new AppError(
       409,
       "ILLEGAL_TRANSITION",
       `${order.status} -> ${to} not allowed`,
     );
-
-  if (user.role === "customer" && order.status !== "PLACED")
+  }
+  if (user.role === "customer" && order.status !== "PLACED") {
     throw new AppError(409, "CANNOT_CANCEL", "Order already accepted");
-
-  if (to === "ACCEPTED" && order.paymentStatus !== "PAID")
+  }
+  if (to === "ACCEPTED" && order.paymentStatus !== "PAID") {
     throw new AppError(409, "PAYMENT_PENDING", "Payment not received");
-
-  if (to === "PICKED_UP" && !order.riderId)
+  }
+  if (to === "PICKED_UP" && !order.riderId) {
     throw new AppError(409, "NO_RIDER", "No rider assigned");
+  }
 
   let updated;
 
   await mongoose.connection.transaction(async (session) => {
-
     updated = await Order.findOneAndUpdate(
       { _id: order._id, status: order.status, riderId: order.riderId },
       { status: to },
       { returnDocument: "after", session },
     );
-
     if (!updated) throw new AppError(409, "CONFLICT", "Order changed, retry");
 
     if (["DELIVERED", "CANCELLED"].includes(to) && updated.riderId) {
@@ -140,6 +141,9 @@ export async function changeStatus(orderId, to, user) {
       );
     }
   });
+
+  if (to === "READY") await enqueueDispatch(updated._id);
+  if (to === "CANCELLED") await cancelOffers(updated._id);
 
   return updated;
 }

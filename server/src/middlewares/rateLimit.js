@@ -1,4 +1,4 @@
-import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+import { rateLimit, ipKeyGenerator } from 'express-rate-limit';
 import { RedisStore } from "rate-limit-redis";
 import { redis } from "../config/redis.js";
 
