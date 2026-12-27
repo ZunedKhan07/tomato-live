@@ -4,12 +4,14 @@ import * as api from "../../scripts/client.js";
 const setup = async (riderCount, capacity = 2) => {
   const near = api.randomPoint();
   const actors = await api.createActors(riderCount, 1, 1, near, capacity);
+
   for (const r of actors.riders) {
     await api.call("POST", `/api/riders/${r.id}/location`, {
       token: r.token,
       body: near,
     });
   }
+
   return { ...actors, near };
 };
 
@@ -25,13 +27,23 @@ const offersOf = async (r) =>
   (await api.call("GET", `/api/riders/${r.id}/offers`, { token: r.token })).data
     .offers;
 
+// Poll instead of a fixed sleep, so slow networks do not fail the test
+const waitForOffers = async (riders, timeoutMs = 15_000) => {
+  const deadline = Date.now() + timeoutMs;
+
+  while (true) {
+    const lists = await Promise.all(riders.map(offersOf));
+    if (lists.flat().length || Date.now() > deadline) return lists;
+    await api.sleep(500);
+  }
+};
+
 describe("dispatch and payments", () => {
   it("assigns one order to only one rider", async () => {
     const world = await setup(2);
     const order = await readyOrder(world);
-    await api.sleep(2000);
 
-    const lists = await Promise.all(world.riders.map(offersOf));
+    const lists = await waitForOffers(world.riders);
     expect(lists.flat()).toHaveLength(1);
 
     const index = lists.findIndex((list) => list.length);
@@ -44,6 +56,7 @@ describe("dispatch and payments", () => {
       });
 
     expect((await accept(other)).status).toBe(404);
+
     const results = await Promise.all(
       Array.from({ length: 5 }, () => accept(winner)),
     );
@@ -58,8 +71,10 @@ describe("dispatch and payments", () => {
   it("never exceeds rider capacity", async () => {
     const world = await setup(1, 1);
     await Promise.all([readyOrder(world), readyOrder(world)]);
-    await api.sleep(2000);
+    await waitForOffers(world.riders);
 
+    // Give the second order time to (wrongly) reach the same rider
+    await api.sleep(4000);
     expect(await offersOf(world.riders[0])).toHaveLength(1);
   });
 
