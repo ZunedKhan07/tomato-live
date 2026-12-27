@@ -8,6 +8,7 @@ import {
   changeStatus,
 } from "../services/order.service.js";
 import { AppError } from "../utils/AppError.js";
+import { trackOrder } from "../realtime/tracking.sse.js";
 
 const router = Router();
 
@@ -54,5 +55,7 @@ router.get("/:id", auth(), async (req, res) => {
 router.post("/:id/status", auth(), validate(statusSchema), async (req, res) => {
   res.json(await changeStatus(req.params.id, req.body.status, req.user));
 });
+
+router.get("/:id/track", auth(), trackOrder);
 
 export default router;

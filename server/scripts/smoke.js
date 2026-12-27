@@ -1,7 +1,7 @@
 import { createHmac, randomUUID } from "node:crypto";
-import { env } from "../config/env.js";
+import { env } from "../src/config/env.js";
 
-const BASE = process.env.BASE_URL || `http://localhost:${env.PORT}`;
+const BASE = process.env.API_URL || `http://localhost:${env.PORT}`;
 const near = { lat: 26.9124, lng: 75.7873 };
 
 async function call(path, { token, body, headers = {}, method = "POST" } = {}) {

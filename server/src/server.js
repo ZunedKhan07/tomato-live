@@ -4,6 +4,7 @@ import { connectDB, disconnectDB } from "./config/db.js";
 import { redis } from "./config/redis.js";
 import { dispatchQueue, scheduleSweep } from "./queues/dispatch.queue.js";
 import { startWorker } from "./workers/dispatch.worker.js";
+import { closeTracking } from "./realtime/tracking.sse.js";
 import { logger } from "./utils/logger.js";
 
 await connectDB();
@@ -21,6 +22,8 @@ async function shutdown(signal) {
   closing = true;
   logger.info({ signal }, "shutting down");
   setTimeout(() => process.exit(1), 10_000).unref();
+
+  await closeTracking();
 
   const closed = new Promise((resolve) => server.close(resolve));
   setTimeout(() => server.closeAllConnections(), 5_000).unref();

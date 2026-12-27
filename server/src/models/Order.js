@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 
 const { ObjectId } = mongoose.Schema.Types;
+
 const point = {
   lat: { type: Number, required: true },
   lng: { type: Number, required: true },
@@ -26,6 +27,13 @@ const orderSchema = new mongoose.Schema(
         "CANCELLED",
       ],
       default: "PLACED",
+    },
+    statusAt: {
+      ACCEPTED: Date,
+      READY: Date,
+      PICKED_UP: Date,
+      DELIVERED: Date,
+      CANCELLED: Date,
     },
     paymentStatus: {
       type: String,
@@ -57,5 +65,6 @@ const orderSchema = new mongoose.Schema(
 );
 
 orderSchema.index({ customerId: 1, idempotencyKey: 1 }, { unique: true });
+orderSchema.index({ riderId: 1, status: 1 });
 
 export const Order = mongoose.model("Order", orderSchema);

@@ -12,6 +12,9 @@ import evalRoutes from "./routes/eval.route.js";
 import orderRoutes from "./routes/order.route.js";
 import paymentRoutes from "./routes/payment.route.js";
 import riderRoutes from "./routes/rider.route.js";
+import swaggerUi from 'swagger-ui-express';
+import supportRoutes from './routes/support.route.js';
+import { openapi } from './docs/openapi.js';
 
 export const app = express();
 app.set("trust proxy", 1);
@@ -37,6 +40,8 @@ app.use("/api/auth", limiter("auth", 30), authRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/riders", riderRoutes);
 if (env.ENABLE_EVAL === "true") app.use("/api/eval", evalRoutes);
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapi));
+app.use('/api/support', supportRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

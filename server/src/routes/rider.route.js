@@ -7,6 +7,10 @@ import { Offer } from "../models/Offer.js";
 import { saveLocation } from "../services/location.service.js";
 import { acceptOffer, declineOffer } from "../services/dispatch.service.js";
 import { AppError } from "../utils/AppError.js";
+import {
+  publishRiderLocation,
+  publishOrderEvent,
+} from "../services/events.service.js";
 
 const router = Router();
 
@@ -29,6 +33,7 @@ router.post(
   validate(locationSchema),
   async (req, res) => {
     await saveLocation(req.user.id, req.body);
+    await publishRiderLocation(req.user.id, req.body);
     res.json({ ok: true });
   },
 );
@@ -49,7 +54,12 @@ router.get("/:id/offers", rider, async (req, res) => {
 });
 
 router.post("/:id/offers/:offerId/accept", rider, async (req, res) => {
-  res.json(await acceptOffer(req.user.id, req.params.offerId));
+  const order = await acceptOffer(req.user.id, req.params.offerId);
+  await publishOrderEvent(order.id, "status", {
+    status: order.status,
+    rider_id: req.user.id,
+  });
+  res.json(order);
 });
 
 router.post("/:id/offers/:offerId/decline", rider, async (req, res) => {

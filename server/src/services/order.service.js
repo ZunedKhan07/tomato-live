@@ -5,6 +5,7 @@ import { User } from "../models/User.js";
 import { AppError } from "../utils/AppError.js";
 import { cancelOffers } from "./dispatch.service.js";
 import { enqueueDispatch } from "../queues/dispatch.queue.js";
+import { publishOrderEvent } from "./events.service.js";
 
 const TRANSITIONS = {
   PLACED: ["ACCEPTED", "CANCELLED"],
@@ -128,7 +129,7 @@ export async function changeStatus(orderId, to, user) {
   await mongoose.connection.transaction(async (session) => {
     updated = await Order.findOneAndUpdate(
       { _id: order._id, status: order.status, riderId: order.riderId },
-      { status: to },
+      { status: to, [`statusAt.${to}`]: new Date() },
       { returnDocument: "after", session },
     );
     if (!updated) throw new AppError(409, "CONFLICT", "Order changed, retry");
@@ -144,6 +145,8 @@ export async function changeStatus(orderId, to, user) {
 
   if (to === "READY") await enqueueDispatch(updated._id);
   if (to === "CANCELLED") await cancelOffers(updated._id);
+
+  await publishOrderEvent(updated._id, "status", { status: to });
 
   return updated;
 }

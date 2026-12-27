@@ -9,6 +9,8 @@ const schema = z.object({
   PAYMENT_WEBHOOK_SECRET: z.string().min(10),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
   ENABLE_EVAL: z.enum(['true', 'false']).default('false'),
+  GEMINI_API_KEY: z.string().optional(),
+  GEMINI_MODEL: z.string().default('gemini-3.8-flash'),
 });
 
 export const env = schema.parse(process.env);
