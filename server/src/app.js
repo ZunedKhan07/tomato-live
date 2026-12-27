@@ -32,6 +32,8 @@ app.use(
 app.use(helmet());
 
 // Must be mounted before express.json() so webhook signature verification gets raw bytes
+app.get("/", (req, res) => res.redirect("/docs"));
+
 app.use("/api/payments", paymentRoutes);
 app.use(express.json({ limit: "100kb" }));
 
