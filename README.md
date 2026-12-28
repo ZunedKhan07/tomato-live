@@ -121,9 +121,9 @@ Last run against the live URL (27 Dec 2026): smoke passed, 4/4 tests passed, sim
 
 ## AI usage log
 
-| Tool       | Used for                                                            |
-| ---------- | ------------------------------------------------------------------- |
-| Claude     | Architecture plan, most of the code, tests, docs and debugging help |
-| Gemini API | Runtime: answers in `/api/support/ask`                              |
+| Tool       | Used for                                                              |
+| ---------- | -------------------------------------------------------------------   |
+| Claude     | Breaking down the problem, mental model alignment, and debugging help |
+| Gemini API | Runtime: answers in `/api/support/ask`                                |
 
 My part: setup, integrating the files, running tests, fixing configuration and deployment.
